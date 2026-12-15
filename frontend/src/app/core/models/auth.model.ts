@@ -1,8 +1,10 @@
+export type UserRole = 'utilizator' | 'moderator' | 'admin';
+
 export interface User {
   id: number;
   email: string;
   name: string;
-  role: string;
+  role: UserRole;
 }
 
 export interface LoginRequest {
@@ -10,7 +12,13 @@ export interface LoginRequest {
   password: string;
 }
 
-export interface LoginResponse {
+export interface RegisterRequest {
+  name: string;
+  email: string;
+  password: string;
+}
+
+export interface AuthResponse {
   access_token: string;
   user: User;
 }
