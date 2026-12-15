@@ -1,49 +1,81 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
+import { HttpErrorResponse } from '@angular/common/http';
 import { AuthService } from '../../../core/services/auth.service';
+
+const PASSWORD_PATTERN = /^\S{8,64}$/;
 
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, RouterLink],
   template: `
-    <div class="login-wrapper">
-      <form [formGroup]="form" (ngSubmit)="onSubmit()" class="login-card">
-        <h2>Autentificare</h2>
-        <p class="subtitle">Conectează-te pentru a accesa harta</p>
+    <div class="auth-wrapper">
+      <div class="auth-card">
+        <h2>Sign in</h2>
+        <p class="subtitle">
+          @if (step() === 1) {
+            Enter your email address to continue
+          } @else {
+            Enter your password for <strong>{{ emailControl.value }}</strong>
+          }
+        </p>
 
         @if (errorMessage()) {
           <div class="error-banner">{{ errorMessage() }}</div>
         }
 
-        <div class="field">
-          <label for="email">Email</label>
-          <input id="email" type="email" formControlName="email" placeholder="admin@example.com" />
-        </div>
+        @if (step() === 1) {
+          <form [formGroup]="emailForm" (ngSubmit)="onContinueEmail()">
+            <div class="field">
+              <label for="email">Email</label>
+              <input id="email" type="email" formControlName="email" placeholder="admin@example.com" />
+            </div>
 
-        <div class="field">
-          <label for="password">Parolă</label>
-          <input id="password" type="password" formControlName="password" placeholder="••••••••" />
-        </div>
+            <button type="submit" [disabled]="emailForm.invalid || isLoading()">
+              {{ isLoading() ? 'Checking...' : 'Continue' }}
+            </button>
+          </form>
+        } @else {
+          <form [formGroup]="passwordForm" (ngSubmit)="onSubmitLogin()">
+            <div class="email-pill">
+              <span>{{ emailControl.value }}</span>
+              <button type="button" class="link-btn" (click)="backToEmail()">Change</button>
+            </div>
 
-        <button type="submit" [disabled]="form.invalid || isLoading()">
-          {{ isLoading() ? 'Se verifică...' : 'Intră în cont' }}
-        </button>
-      </form>
+            <div class="field">
+              <label for="password">Password</label>
+              <input id="password" type="password" formControlName="password" placeholder="8–64 characters, no spaces" />
+              @if (passwordForm.controls.password.touched && passwordForm.controls.password.invalid) {
+                <small class="hint">Password must be 8–64 characters with no spaces.</small>
+              }
+            </div>
+
+            <button type="submit" [disabled]="passwordForm.invalid || isLoading()">
+              {{ isLoading() ? 'Signing in...' : 'Sign in' }}
+            </button>
+          </form>
+        }
+
+        <div class="footer-links">
+          <span>Don't have an account? <a routerLink="/register">Create account</a></span>
+          <a routerLink="/">Continue as Guest</a>
+        </div>
+      </div>
     </div>
   `,
   styles: [`
-    .login-wrapper {
+    .auth-wrapper {
       min-height: 100vh;
       display: grid;
       place-items: center;
       background: #0f172a;
       font-family: system-ui, -apple-system, sans-serif;
     }
-    .login-card {
+    .auth-card {
       width: 100%;
-      max-width: 380px;
+      max-width: 400px;
       padding: 2rem;
       background: #1e293b;
       color: #f8fafc;
@@ -63,7 +95,7 @@ import { AuthService } from '../../../core/services/auth.service';
       font-size: 0.95rem;
     }
     input:focus { outline: 2px solid #3b82f6; border-color: transparent; }
-    button {
+    button[type="submit"] {
       width: 100%;
       margin-top: 0.5rem;
       padding: 0.75rem;
@@ -74,7 +106,27 @@ import { AuthService } from '../../../core/services/auth.service';
       font-weight: 600;
       cursor: pointer;
     }
-    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    button[type="submit"]:disabled { opacity: 0.55; cursor: not-allowed; }
+    .email-pill {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.5rem 0.75rem;
+      margin-bottom: 1rem;
+      border-radius: 8px;
+      background: #0f172a;
+      border: 1px solid #334155;
+      font-size: 0.88rem;
+    }
+    .link-btn {
+      background: none;
+      border: none;
+      color: #60a5fa;
+      cursor: pointer;
+      font-size: 0.85rem;
+      padding: 0;
+    }
+    .hint { color: #f87171; font-size: 0.78rem; }
     .error-banner {
       padding: 0.65rem 0.8rem;
       margin-bottom: 1rem;
@@ -84,6 +136,16 @@ import { AuthService } from '../../../core/services/auth.service';
       color: #fca5a5;
       font-size: 0.85rem;
     }
+    .footer-links {
+      margin-top: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      text-align: center;
+      font-size: 0.85rem;
+      color: #94a3b8;
+    }
+    .footer-links a { color: #60a5fa; text-decoration: none; }
   `]
 })
 export class LoginComponent {
@@ -91,28 +153,63 @@ export class LoginComponent {
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
 
+  readonly step = signal<1 | 2>(1);
   readonly isLoading = signal(false);
   readonly errorMessage = signal<string | null>(null);
 
-  readonly form = this.fb.nonNullable.group({
-    email: ['', [Validators.required, Validators.email]],
-    password: ['', [Validators.required, Validators.minLength(6)]]
+  readonly emailForm = this.fb.nonNullable.group({
+    email: ['', [Validators.required, Validators.email]]
   });
 
-  onSubmit(): void {
-    if (this.form.invalid || this.isLoading()) return;
+  readonly passwordForm = this.fb.nonNullable.group({
+    password: ['', [Validators.required, Validators.pattern(PASSWORD_PATTERN)]]
+  });
+
+  get emailControl() {
+    return this.emailForm.controls.email;
+  }
+
+  onContinueEmail(): void {
+    if (this.emailForm.invalid || this.isLoading()) return;
 
     this.isLoading.set(true);
     this.errorMessage.set(null);
 
-    this.authService.login(this.form.getRawValue()).subscribe({
+    this.authService.checkEmail(this.emailControl.value.trim()).subscribe({
+      next: () => {
+        this.isLoading.set(false);
+        this.step.set(2);
+      },
+      error: (err: HttpErrorResponse) => {
+        this.isLoading.set(false);
+        this.errorMessage.set(err.error?.message || 'Please enter a valid email address.');
+      }
+    });
+  }
+
+  backToEmail(): void {
+    this.passwordForm.reset();
+    this.errorMessage.set(null);
+    this.step.set(1);
+  }
+
+  onSubmitLogin(): void {
+    if (this.passwordForm.invalid || this.isLoading()) return;
+
+    this.isLoading.set(true);
+    this.errorMessage.set(null);
+
+    this.authService.login({
+      email: this.emailControl.value.trim(),
+      password: this.passwordForm.controls.password.value
+    }).subscribe({
       next: () => {
         this.isLoading.set(false);
         this.router.navigate(['/']);
       },
-      error: (err) => {
+      error: (err: HttpErrorResponse) => {
         this.isLoading.set(false);
-        this.errorMessage.set(err.error?.message || 'Eroare la conectarea cu serverul.');
+        this.errorMessage.set(err.error?.message || 'Invalid email or password.');
       }
     });
   }

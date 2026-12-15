@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { authGuard, guestGuard } from './core/guards/auth.guard';
+import { guestGuard } from './core/guards/auth.guard';
 
 export const routes: Routes = [
   {
@@ -9,10 +9,15 @@ export const routes: Routes = [
       import('./features/auth/login/login.component').then((m) => m.LoginComponent)
   },
   {
-    path: '',
-    canActivate: [authGuard],
+    path: 'register',
+    canActivate: [guestGuard],
     loadComponent: () =>
-      import('./features/map/map.component').then((m) => m.MapComponent) // componenta ta cu ArcGIS
+      import('./features/auth/register/register.component').then((m) => m.RegisterComponent)
+  },
+  {
+    path: '',
+    loadComponent: () =>
+      import('./features/map/map.component').then((m) => m.MapComponent)
   },
   { path: '**', redirectTo: '' }
 ];
