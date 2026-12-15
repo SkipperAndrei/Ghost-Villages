@@ -1,0 +1,30 @@
+<header class="topbar">
+	<span class="brand">Ghost-Villages</span>
+
+	<div class="user">
+		@if (auth.isAuthenticated()) {
+		<span>{{ auth.currentUser()?.email }}</span>
+		<button (click)="auth.logout()">Deconectare</button>
+		} @else {
+		<a routerLink="/login">Autentificare</a>
+		}
+	</div>
+</header>
+
+<div class="layout">
+	<aside class="sidebar">
+		<h3>Filtre</h3>
+
+		@for (t of tipuri; track t.value) {
+		<label class="filter">
+			<input type="checkbox" [checked]="selected().has(t.value)" (change)="toggle(t.value)" />
+			<span class="dot" [style.background]="t.color"></span>
+			{{ t.label }}
+		</label>
+		}
+
+		<p class="count">{{ selected().size }} din {{ tipuri.length }} tipuri afișate</p>
+	</aside>
+
+	<div #mapDiv class="map"></div>
+</div>

@@ -1,0 +1,73 @@
+{
+	"type": "FeatureCollection",
+	"features": [
+		{
+			"type": "Feature",
+			"properties": {
+				"id": 1,
+				"nume": "Sat test A",
+				"tip": "sat",
+				"judet": "Alba",
+				"stare_actuala": "Date de test, de înlocuit cu cele din API."
+			},
+			"geometry": {
+				"type": "Point",
+				"coordinates": [
+					23.4,
+					46.1
+				]
+			}
+		},
+		{
+			"type": "Feature",
+			"properties": {
+				"id": 2,
+				"nume": "Conac test B",
+				"tip": "conac",
+				"judet": "Mureș",
+				"stare_actuala": "Date de test, de înlocuit cu cele din API."
+			},
+			"geometry": {
+				"type": "Point",
+				"coordinates": [
+					24.6,
+					46.5
+				]
+			}
+		},
+		{
+			"type": "Feature",
+			"properties": {
+				"id": 3,
+				"nume": "Biserică test C",
+				"tip": "biserica",
+				"judet": "Brașov",
+				"stare_actuala": "Date de test, de înlocuit cu cele din API."
+			},
+			"geometry": {
+				"type": "Point",
+				"coordinates": [
+					25.5,
+					45.8
+				]
+			}
+		},
+		{
+			"type": "Feature",
+			"properties": {
+				"id": 4,
+				"nume": "Sat test D",
+				"tip": "sat",
+				"judet": "Caraș-Severin",
+				"stare_actuala": "Date de test, de înlocuit cu cele din API."
+			},
+			"geometry": {
+				"type": "Point",
+				"coordinates": [
+					22.2,
+					45.2
+				]
+			}
+		}
+	]
+}
