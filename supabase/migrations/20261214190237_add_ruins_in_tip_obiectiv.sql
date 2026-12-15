@@ -1,0 +1,1 @@
+ALTER TYPE tip_obiectiv ADD VALUE 'ruine';

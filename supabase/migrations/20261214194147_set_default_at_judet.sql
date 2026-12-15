@@ -1,0 +1,1 @@
+ALTER TABLE obiective ALTER COLUMN judet SET DEFAULT 'Necunoscut';
